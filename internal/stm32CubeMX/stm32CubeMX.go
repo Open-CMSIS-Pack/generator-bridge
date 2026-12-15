@@ -39,6 +39,7 @@ type BridgeParamType struct {
 	Compiler          string
 	GeneratorMap      string
 	CgenName          string
+	BuildScope        string
 	CubeContext       string
 	CubeContextFolder string
 	MainLocation      string
@@ -590,6 +591,12 @@ func GetBridgeInfo(parms *cbuild.ParamsType, bridgeParams *[]BridgeParamType) er
 		bparm.ForProjectPart = gen.ForProjectPart
 		bparm.GeneratorMap = gen.Map
 		bparm.CgenName = gen.Name
+		for _, component := range gen.CbuildGen.BuildGen.Components {
+			if parms.ID != "" && component.Generator.ID == parms.ID && component.BuildScope != "" {
+				bparm.BuildScope = component.BuildScope
+				break
+			}
+		}
 		compiler := gen.CbuildGen.BuildGen.Compiler
 		compiler = strings.Split(compiler, "@")[0]
 		bparm.Compiler = compiler
@@ -851,6 +858,7 @@ func WriteCgenYmlSub(outPath string, mxproject MxprojectType, bridgeParam Bridge
 		cgen.GeneratorImport.Groups = append(cgen.GeneratorImport.Groups, groupTz)
 	}
 
+	cgen.GeneratorImport.ApplyBuildScope(bridgeParam.BuildScope)
 	changed, err := common.WriteYml(bridgeParam.CgenName, &cgen)
 	if err != nil {
 		logCgenError(bridgeParam.CgenName, err)

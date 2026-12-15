@@ -107,7 +107,11 @@ type CbuildGenType struct {
 			Condition  string `yaml:"condition,omitempty"`
 			FromPack   string `yaml:"from-pack"`
 			SelectedBy string `yaml:"selected-by"`
-			Files      []struct {
+			BuildScope string `yaml:"build-scope,omitempty"`
+			Generator  struct {
+				ID string `yaml:"id"`
+			} `yaml:"generator,omitempty"`
+			Files []struct {
 				File     string `yaml:"file"`
 				Category string `yaml:"category"`
 				Attr     string `yaml:"attr"`
@@ -152,17 +156,37 @@ type CgenPacksType struct {
 type CgenFilesType struct {
 	File string `yaml:"file,omitempty"`
 }
+type CgenComponentType struct {
+	Component  string `yaml:"component"`
+	BuildScope string `yaml:"build-scope,omitempty"`
+}
 type CgenGroupsType struct {
-	Group string          `yaml:"group,omitempty"`
-	Files []CgenFilesType `yaml:"files,omitempty"`
+	Group      string          `yaml:"group,omitempty"`
+	BuildScope string          `yaml:"build-scope,omitempty"`
+	Files      []CgenFilesType `yaml:"files,omitempty"`
 }
 type GeneratorImportType struct {
-	ForDevice string           `yaml:"for-device,omitempty"`
-	ForBoard  string           `yaml:"for-board,omitempty"`
-	Packs     []CgenPacksType  `yaml:"packs,omitempty"` // do not set if no new packs
-	Define    []string         `yaml:"define,omitempty"`
-	AddPath   []string         `yaml:"add-path,omitempty"`
-	Groups    []CgenGroupsType `yaml:"groups,omitempty"`
+	ForDevice  string              `yaml:"for-device,omitempty"`
+	ForBoard   string              `yaml:"for-board,omitempty"`
+	Packs      []CgenPacksType     `yaml:"packs,omitempty"` // do not set if no new packs
+	Define     []string            `yaml:"define,omitempty"`
+	AddPath    []string            `yaml:"add-path,omitempty"`
+	Components []CgenComponentType `yaml:"components,omitempty"`
+	Groups     []CgenGroupsType    `yaml:"groups,omitempty"`
+}
+
+// ApplyBuildScope fills in the bootstrap scope without overriding explicit item scopes.
+func (g *GeneratorImportType) ApplyBuildScope(scope string) {
+	for i := range g.Groups {
+		if g.Groups[i].BuildScope == "" {
+			g.Groups[i].BuildScope = scope
+		}
+	}
+	for i := range g.Components {
+		if g.Components[i].BuildScope == "" {
+			g.Components[i].BuildScope = scope
+		}
+	}
 }
 
 func (d *DefineElement) UnmarshalYAML(unmarshal func(interface{}) error) error {

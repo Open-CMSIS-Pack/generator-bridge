@@ -449,6 +449,41 @@ func Test_ProcessEarlyFailures(t *testing.T) {
 	})
 }
 
+func TestBootstrapScopePerContext(t *testing.T) {
+	params := cbuild.ParamsType{ID: "CubeMX", ProjectType: "single-core"}
+	for _, scope := range []string{"include", "exclude", ""} {
+		input := `build-gen:
+  components:
+    - component: Unrelated
+      build-scope: exclude
+    - component: OtherGenerator
+      generator: {id: Other}
+      build-scope: include
+    - component: Bootstrap
+      generator: {id: CubeMX}
+`
+		if scope != "" {
+			input += "      build-scope: " + scope + "\n"
+		}
+		path := filepath.Join(t.TempDir(), "test.cbuild-gen.yml")
+		if err := os.WriteFile(path, []byte(input), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		var gen cbuild.CbuildGensType
+		if err := cbuild.ReadCbuildgen(path, &gen.CbuildGen); err != nil {
+			t.Fatal(err)
+		}
+		params.CbuildGens = append(params.CbuildGens, gen)
+	}
+	var result []BridgeParamType
+	if err := GetBridgeInfo(&params, &result); err != nil {
+		t.Fatal(err)
+	}
+	if len(result) != 3 || result[0].BuildScope != "include" || result[1].BuildScope != "exclude" || result[2].BuildScope != "" {
+		t.Fatalf("unexpected context scopes: %+v", result)
+	}
+}
+
 func Test_GetBridgeInfo(t *testing.T) {
 
 	// Single core Device
@@ -881,6 +916,7 @@ func Test_WriteCgenYmlSub(t *testing.T) {
 	}}
 
 	bp := BridgeParamType{ // minimal bridge param
+		BuildScope:        "exclude",
 		BoardName:         "MyBoard",
 		Device:            "V::D",
 		Compiler:          "GCC",
@@ -900,6 +936,9 @@ func Test_WriteCgenYmlSub(t *testing.T) {
 	}
 	content := string(data)
 
+	if strings.Count(content, "build-scope: exclude") != strings.Count(content, "- group:") {
+		t.Errorf("expected scope on every generated group:\n%s", content)
+	}
 	if !strings.Contains(content, "VALID_DEFINE") || strings.Contains(content, "1BAD") {
 		t.Errorf("define filtering failed in output: %s", content)
 	}
