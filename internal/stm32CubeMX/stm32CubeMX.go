@@ -858,7 +858,7 @@ func WriteCgenYmlSub(outPath string, mxproject MxprojectType, bridgeParam Bridge
 		cgen.GeneratorImport.Groups = append(cgen.GeneratorImport.Groups, groupTz)
 	}
 
-	cgen.GeneratorImport.ApplyBuildScope(bridgeParam.BuildScope)
+	// Imports can be shared across contexts. Let csolution inherit each context's bootstrap scope.
 	changed, err := common.WriteYml(bridgeParam.CgenName, &cgen)
 	if err != nil {
 		logCgenError(bridgeParam.CgenName, err)

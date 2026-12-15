@@ -10,25 +10,12 @@
 
 Reference examples of a generator bridge. E.g. STCubeMX_Bridge
 
-## Forwarding `build-scope`
+## Inheriting `build-scope`
 
-For each context, the bridge reads the bootstrap component whose `generator.id` matches
-the generator in the build index. It copies an explicit `build-scope` from that component
-in `*.cbuild-gen.yml` to the groups and components it writes to `*.cgen.yml`.
-An item with its own scope keeps that value. CubeMX currently generates groups only.
+Debug and Release can share a `*.cgen.yml` file. The bridge leaves inherited scopes
+unset so `csolution` can apply the CubeMX bootstrap component's `build-scope` per
+context. An explicit scope on an imported item takes precedence.
 
-For example, setting `build-scope: include` on the CubeMX bootstrap component lets a
-library compile the generated sources. The resulting import contains entries like this one.
-
-```yaml
-generator-import:
-  groups:
-    - group: CubeMX
-      build-scope: include
-      files:
-        - file: Src/main.c
-```
-
-With no explicit scope, the bridge omits the key. `csolution` then includes generated
-sources in executables and excludes them from libraries. Headers and include paths
-remain available in both cases. Regenerate the import after changing the bootstrap scope.
+By default, `csolution` includes generated sources in executables and excludes them
+from libraries. Set `build-scope: include` on the bootstrap component to compile
+generated sources in a library. Headers and include paths remain available in both cases.

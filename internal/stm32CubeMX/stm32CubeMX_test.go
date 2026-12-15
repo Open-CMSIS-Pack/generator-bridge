@@ -936,8 +936,8 @@ func Test_WriteCgenYmlSub(t *testing.T) {
 	}
 	content := string(data)
 
-	if strings.Count(content, "build-scope: exclude") != strings.Count(content, "- group:") {
-		t.Errorf("expected scope on every generated group:\n%s", content)
+	if strings.Contains(content, "build-scope:") {
+		t.Errorf("shared import must not override the bootstrap scope:\n%s", content)
 	}
 	if !strings.Contains(content, "VALID_DEFINE") || strings.Contains(content, "1BAD") {
 		t.Errorf("define filtering failed in output: %s", content)
@@ -953,6 +953,8 @@ func Test_WriteCgenYmlSub(t *testing.T) {
 	}
 
 	logCgenError(bp.CgenName, errors.New("prior warning"))
+	// A second context with a different bootstrap scope shares the same import.
+	bp.BuildScope = "include"
 	if err := WriteCgenYmlSub(base, mx, bp); err != nil {
 		t.Fatalf("second WriteCgenYmlSub error: %v", err)
 	}
